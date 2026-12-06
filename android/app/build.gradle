@@ -1,14 +1,29 @@
 apply plugin: 'com.android.application'
 
+def keystoreProps = new Properties()
+def kf = rootProject.file('keystore.properties')
+if (kf.exists()) keystoreProps.load(new FileInputStream(kf))
+def vcRaw = (project.findProperty('vc') ?: '1').toString().replaceAll('\\D', '')
+def vcode = vcRaw ? vcRaw.toInteger() : 1
+
+
 android {
+    signingConfigs {
+        release {
+            storeFile file(keystoreProps['storeFile'] ?: 'keystore.jks')
+            storePassword keystoreProps['storePassword'] ?: ''
+            keyAlias keystoreProps['keyAlias'] ?: ''
+            keyPassword keystoreProps['keyPassword'] ?: ''
+        }
+    }
     namespace "ai.venice.exodusclone"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "ai.venice.exodusclone"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode vcode
+        versionName "1.0." + vcode
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

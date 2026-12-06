@@ -1,11 +1,13 @@
-name: Build APK
+name: Release APK
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,8 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - run: cd android && chmod +x gradlew && ./gradlew assembleRelease -Pvc=${{ github.ref_name }}
+      - uses: softprops/action-gh-release@v2
         with:
-          name: exodus-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/release/app-release.apk

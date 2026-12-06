@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { App as CapApp } from '@capacitor/app'
+import { registerPlugin } from '@capacitor/core'
+
+const Updater = registerPlugin('Updater')
 
 const ASSETS = [
   { id: 'usdt', sym: 'USDT', name: 'Tether USD', price: 0.9993,   chg:  0.5,  bal: 0.491108, color: '#26a17b', logo: '\u20ae' },
@@ -22,9 +26,30 @@ export default function App() {
   const [slide, setSlide] = useState(0)
   const [asset, setAsset] = useState(null)
   const [sheet, setSheet] = useState(null)
+  const [update, setUpdate] = useState(null)
 
   const total = ASSETS.reduce((s, a) => s + a.price * a.bal, 0)
   const [whole, cents] = total.toFixed(2).split('.')
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const info = await CapApp.getInfo()
+        const r = await fetch('https://api.github.com/repos/Plador/exodus-clone/releases/latest')
+        if (!r.ok) return
+        const j = await r.json()
+        const latest = parseInt(String(j.tag_name || '').replace(/\D/g, ''), 10)
+        if (latest && latest > parseInt(info.build, 10)) {
+          setUpdate({ url: j.assets && j.assets[0] ? j.assets[0].browser_download_url : null, v: latest })
+        }
+      } catch (e) {}
+    })()
+  }, [])
+
+  const install = async () => {
+    if (!update || !update.url) return
+    try { await Updater.downloadAndInstall({ url: update.url }) } catch (e) { alert('Update failed: ' + e.message) }
+  }
 
   if (onboard) {
     const slides = [
