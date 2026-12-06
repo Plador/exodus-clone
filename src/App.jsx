@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 
 const ASSETS = [
   { id: 'btc', sym: 'BTC', name: 'Bitcoin',  price: 96412.35, chg:  2.41, bal: 0.4213, color: '#f7931a' },
