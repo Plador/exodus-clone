@@ -232,6 +232,8 @@ export default function App() {
   const [update, setUpdate] = useState(null)
   const [q, setQ] = useState('')
   const [searching, setSearching] = useState(false)
+  const [live, setLive] = useState({})
+  const px = (a) => live[a.sym] || a
 
   const total = ASSETS.reduce((s, a) => s + a.price * a.bal, 0)
   const [whole, cents] = total.toFixed(2).split('.')
@@ -289,7 +291,7 @@ export default function App() {
   }
 
   if (asset) {
-    const up = asset.chg >= 0, d = series(asset.price)
+    const lv = px(asset), up = lv.chg >= 0, d = series(lv.price)
     return (
       <div className="app detail">
         <div className="row">
@@ -301,8 +303,8 @@ export default function App() {
           </div>
         </div>
         <div className="pricehead">
-          <div className="big">{money(asset.price)}</div>
-          <span className={'chg ' + (up ? 'up' : 'down')}>{up ? '\u25b2' : '\u25bc'} {Math.abs(asset.chg)}%</span>
+          <div className="big">{money(lv.price)}</div>
+          <span className={'chg ' + (up ? 'up' : 'down')}>{up ? '\u25b2' : '\u25bc'} {Math.abs(lv.chg).toFixed(2)}%</span>
         </div>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="chart">
           <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
@@ -316,7 +318,7 @@ export default function App() {
           <span className="muted">Holdings</span>
           <span style={{ fontWeight: 600 }}>{asset.bal} {asset.sym}</span>
         </div>
-        <div className="muted">{money(asset.bal * asset.price)}</div>
+        <div className="muted">{money(asset.bal * lv.price)}</div>
         <div className="pills" style={{ marginTop: 18 }}>
           <button className="pill primary" onClick={() => setSheet('buy')}><span>{'\u2193'}</span>Buy</button>
           <button className="pill" onClick={() => setSheet('receive')}><span>{'\u2199'}</span>Receive</button>
@@ -401,19 +403,19 @@ export default function App() {
       </div>
 
       {list.map((a) => {
-        const up = a.chg >= 0
+        const lv = px(a), up = lv.chg >= 0
         return (
           <div key={a.id} className="asset" onClick={() => setAsset(a)}>
             <Coin a={a} />
             <div className="mid">
               <div className="name">{a.name}</div>
               <div className="price">
-                {money(a.price)} <span className={up ? 'up' : 'down'}>{up ? '+' : ''}{a.chg}%</span>
+                {money(lv.price)} <span className={up ? 'up' : 'down'}>{up ? '+' : ''}{lv.chg.toFixed(2)}%</span>
               </div>
             </div>
             <div className="right">
               {a.bal > 0
-                ? <><div className="amt">{a.bal} {a.sym}</div><div className="fiat">{money(a.bal * a.price)}</div></>
+                ? <><div className="amt">{a.bal} {a.sym}</div><div className="fiat">{money(a.bal * lv.price)}</div></>
                 : <div className="sym">{a.sym}</div>}
             </div>
           </div>
