@@ -125,3 +125,8 @@ h2 { font-size: 18px; font-weight: 600; }
 .tabbar{width:min(72vw,278px);height:56px;border-radius:28px;padding:0 20px;bottom:calc(12px + env(safe-area-inset-bottom))}
 .tab.active{width:40px;height:40px;border-radius:12px}
 .ico{width:19px;height:19px}
+
+@keyframes tick{from{transform:translateY(-2px);opacity:.35}}
+.tick{animation:tick .5s ease-out}
+.livedot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#35d07f;margin-right:6px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}

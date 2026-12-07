@@ -233,7 +233,8 @@ export default function App() {
   const [q, setQ] = useState('')
   const [searching, setSearching] = useState(false)
   const [live, setLive] = useState({})
-  const px = (a) => live[a.sym] || a
+  const STABLE = ['USDT','USDC','DAI','TUSD','USDD','FDUSD','PYUSD','USDP','GUSD','LUSD','FRAX']
+  const px = (a) => { const v = live[a.sym] || a; return STABLE.includes(a.sym) ? { price: v.price, chg: 0 } : v }
 
   const total = ASSETS.reduce((s, a) => s + a.price * a.bal, 0)
   const [whole, cents] = total.toFixed(2).split('.')
@@ -254,6 +255,42 @@ export default function App() {
     })()
   }, [])
 
+  useEffect(() => {
+    let stop = false
+    const load = async () => {
+      const map = {}
+      try {
+        const r = await fetch('https://data-api.binance.vision/api/v3/ticker/24hr')
+        if (r.ok) {
+          for (const k of await r.json()) {
+            if (!k.symbol.endsWith('USDT')) continue
+            const s = k.symbol.slice(0, -4)
+            const pr = parseFloat(k.lastPrice)
+            if (pr > 0) map[s] = { price: pr, chg: parseFloat(k.priceChangePercent) }
+          }
+        }
+      } catch (e) {}
+      if (!Object.keys(map).length) {
+        try {
+          const r = await fetch('https://api.bybit.com/v5/market/tickers?category=spot')
+          if (r.ok) {
+            const j = await r.json()
+            for (const k of j.result.list) {
+              if (!k.symbol.endsWith('USDT')) continue
+              const s = k.symbol.slice(0, -4)
+              const pr = parseFloat(k.lastPrice)
+              if (pr > 0) map[s] = { price: pr, chg: parseFloat(k.price24hPcnt) * 100 }
+            }
+          }
+        } catch (e) {}
+      }
+      console.log('px load', Object.keys(map).length)
+      if (!stop && Object.keys(map).length) setLive(map)
+    }
+    load()
+    const t = setInterval(load, 10000)
+    return () => { stop = true; clearInterval(t) }
+  }, [])
   const install = async () => {
     if (!update || !update.url) return
     try { await Updater.downloadAndInstall({ url: update.url }) } catch (e) { alert('Update failed: ' + e.message) }
@@ -398,7 +435,7 @@ export default function App() {
       )}
 
       <div className="row between" style={{ margin: '4px 2px 8px' }}>
-        <span className="label">{q ? 'Results' : 'All assets'}</span>
+        <span className="label"><i className="livedot" />{q ? 'Results' : 'All assets'}</span>
         <span className="muted">{list.length}</span>
       </div>
 
