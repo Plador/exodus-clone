@@ -237,7 +237,7 @@ export default function App() {
 
   const total = ASSETS.reduce((s, a) => s + a.price * a.bal, 0)
   const [whole, cents] = total.toFixed(2).split('.')
-  const list = q ? ASSETS.filter((a) => (a.name + ' ' + a.sym).toLowerCase().includes(q.toLowerCase())) : ASSETS
+  const list = (q ? ASSETS.filter((a) => (a.name + ' ' + a.sym).toLowerCase().includes(q.toLowerCase())) : ASSETS.slice().sort((x, y) => (y.bal > 0) - (x.bal > 0)))
 
   useEffect(() => {
     (async () => {

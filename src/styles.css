@@ -99,3 +99,29 @@ h2 { font-size: 18px; font-weight: 600; }
 .logo { position: relative; display: block; overflow: hidden; }
 .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .fb { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; }
+
+.app{padding-top:calc(30px + env(safe-area-inset-top));background:radial-gradient(150% 92% at 50% -12%,#7d5cff 0%,#5f43c9 24%,#3d2b7a 45%,#241a44 64%,#120e20 84%,#0b0913 100%)}
+.ringwrap{width:min(62vw,236px);margin:18px auto 16px}
+.ring{border-color:rgba(255,255,255,.3)}
+.cur{font-size:20px}
+.whole{font-size:68px;letter-spacing:-3px}
+.cents{font-size:28px}
+.walletlabel{font-size:13.5px;margin-top:10px}
+.pills{gap:6px;margin-bottom:12px}
+.pill{height:42px;border-radius:21px;font-size:13px;gap:5px}
+.pill.primary{background:#6b5bff;box-shadow:0 4px 14px rgba(107,91,255,.35)}
+.promo{padding:8px 12px;border-radius:16px;margin-bottom:10px;background:linear-gradient(100deg,#f7931a 0%,#f7931a 52%,#8b5cf6 100%)}
+.btc{width:40px;height:40px;border-radius:12px;font-size:24px}
+.promo-title{font-size:14px}
+.promo-sub{font-size:12px}
+.asset{padding:10px 12px;margin-bottom:7px;border-radius:16px}
+.logo{width:32px;height:32px}
+.txicon{width:32px;height:32px}
+.name{font-size:14px}
+.price{font-size:12px}
+.amt{font-size:14px}
+.fiat{font-size:12px}
+.fb{font-size:9px}
+.tabbar{width:min(72vw,278px);height:56px;border-radius:28px;padding:0 20px;bottom:calc(12px + env(safe-area-inset-bottom))}
+.tab.active{width:40px;height:40px;border-radius:12px}
+.ico{width:19px;height:19px}
