@@ -207,6 +207,7 @@ const ASSETS = RAW.trim().split('\n').map((line) => {
 })
 
 const SEED = 'ridge canyon velvet orbit paddle lunar fabric timber cactus marble summit anchor'.split(' ')
+const STABLE = ['USDT','USDC','DAI','TUSD','USDD','FDUSD','PYUSD','USDP','GUSD','LUSD','FRAX']
 const money = (n) => '$' + n.toLocaleString('en-US', { maximumFractionDigits: n < 1 ? 6 : 2 })
 
 function Coin({ a }) {
@@ -217,6 +218,30 @@ function Coin({ a }) {
     </span>
   )
 }
+
+const IcoWallet = ({ on }) => (
+  <svg viewBox="0 0 24 24" className="ico">
+    <rect x="2.5" y="6" width="19" height="13" rx="4" fill={on ? '#7c5bff' : 'rgba(255,255,255,.4)'} />
+    <rect x="2.5" y="6" width="19" height="4.5" rx="2.2" fill={on ? '#a98cff' : 'rgba(255,255,255,.26)'} />
+    <circle cx="16.8" cy="13.6" r="1.6" fill="#fff" />
+  </svg>
+)
+const IcoSwap = () => (
+  <svg viewBox="0 0 24 24" className="ico">
+    <path d="M3 8.5h13m0 0-3.6-3.6M16 8.5l-3.6 3.6" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M21 15.5H8m0 0 3.6-3.6M8 15.5l3.6 3.6" fill="none" stroke="rgba(255,255,255,.42)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+const IcoDollar = () => (
+  <svg viewBox="0 0 24 24" className="ico">
+    <defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stopColor="#d8dbe2" /><stop offset="100%" stopColor="#8b8f99" />
+    </linearGradient></defs>
+    <circle cx="12" cy="12" r="9" fill="url(#dg)" />
+    <text x="12" y="16.4" textAnchor="middle" fontSize="12" fontWeight="800" fill="#2b2f38">{'\u0024'}</text>
+  </svg>
+)
+
 function series(seed, n = 40) {
   const out = []; let v = 50
   for (let i = 0; i < n; i++) { v += Math.sin(seed + i * 1.7) * 7 + Math.cos(seed * 2 + i) * 3; out.push(Math.max(5, Math.min(95, v))) }
@@ -233,10 +258,19 @@ export default function App() {
   const [q, setQ] = useState('')
   const [searching, setSearching] = useState(false)
   const [live, setLive] = useState({})
-  const STABLE = ['USDT','USDC','DAI','TUSD','USDD','FDUSD','PYUSD','USDP','GUSD','LUSD','FRAX']
-  const px = (a) => { const v = live[a.sym] || a; return STABLE.includes(a.sym) ? { price: v.price, chg: 0 } : v }
+  const [tab, setTab] = useState('wallet')
+  const [hidden, setHidden] = useState(false)
+  const [promo, setPromo] = useState(true)
+  const [from, setFrom] = useState('BTC')
+  const [to, setTo] = useState('ETH')
+  const [amt, setAmt] = useState('')
+  const [usd, setUsd] = useState('')
+  const [copied, setCopied] = useState(false)
 
-  const total = ASSETS.reduce((s, a) => s + a.price * a.bal, 0)
+  const px = (a) => { const v = live[a.sym] || a; return STABLE.includes(a.sym) ? { price: v.price, chg: 0 } : v }
+  const bySym = (s) => ASSETS.find((a) => a.sym === s) || ASSETS[0]
+
+  const total = ASSETS.reduce((s, a) => s + px(a).price * a.bal, 0)
   const [whole, cents] = total.toFixed(2).split('.')
   const list = (q ? ASSETS.filter((a) => (a.name + ' ' + a.sym).toLowerCase().includes(q.toLowerCase())) : ASSETS.slice().sort((x, y) => (y.bal > 0) - (x.bal > 0)))
 
@@ -284,16 +318,22 @@ export default function App() {
           }
         } catch (e) {}
       }
-      console.log('px load', Object.keys(map).length)
       if (!stop && Object.keys(map).length) setLive(map)
     }
     load()
     const t = setInterval(load, 10000)
     return () => { stop = true; clearInterval(t) }
   }, [])
+
   const install = async () => {
     if (!update || !update.url) return
     try { await Updater.downloadAndInstall({ url: update.url }) } catch (e) { alert('Update failed: ' + e.message) }
+  }
+
+  const copy = async (txt) => {
+    try { await navigator.clipboard.writeText(txt) } catch (e) {}
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
   }
 
   if (onboard) {
@@ -358,11 +398,14 @@ export default function App() {
         <div className="muted">{money(asset.bal * lv.price)}</div>
         <div className="pills" style={{ marginTop: 18 }}>
           <button className="pill primary" onClick={() => setSheet('buy')}><span>{'\u2193'}</span>Buy</button>
-          <button className="pill" onClick={() => setSheet('receive')}><span>{'\u2199'}</span>Receive</button>
+          <button className="pill" onClick={() => { setSheet('receive'); setCopied(false) }}><span>{'\u2199'}</span>Receive</button>
           <button className="pill" onClick={() => setSheet('send')}><span>{'\u2197'}</span>Send</button>
-          <button className="pill" onClick={() => setSheet('swap')}><span>{'\u21c4'}</span>Swap</button>
+          <button className="pill" onClick={() => { setFrom(asset.sym); setTab('swap'); setAsset(null) }}><span>{'\u21c4'}</span>Swap</button>
         </div>
-        <p className="label" style={{ marginTop: 14 }}>Transactions</p>
+        <div className="row between" style={{ marginTop: 16 }}>
+          <p className="label">Transactions</p>
+          <button className="link" onClick={() => setSheet('history')}>See all</button>
+        </div>
         {[1, 2, 3].map((i) => (
           <div key={i} className="asset">
             <div className="txicon">{i === 2 ? '\u2193' : '\u2191'}</div>
@@ -375,10 +418,13 @@ export default function App() {
             </div>
           </div>
         ))}
-        {sheet && <Sheet kind={sheet} asset={asset} close={() => setSheet(null)} />}
+        {sheet && <Sheet kind={sheet} asset={asset} close={() => setSheet(null)} px={px} copied={copied} copy={copy} />}
       </div>
     )
   }
+
+  const outAmt = amt ? (parseFloat(amt) || 0) * px(bySym(from)).price / px(bySym(to)).price : 0
+  const usdOut = usd ? parseFloat(usd) || 0 : 0
 
   return (
     <div className="app">
@@ -388,96 +434,148 @@ export default function App() {
           <button onClick={install}>Update</button>
         </div>
       )}
-      <div className="topbar">
-        <button className="round brand"><span>{'\u2013'}</span></button>
-        <div className="chip">+1,140.00</div>
-        <div style={{ flex: 1 }} />
-        <button className="round" onClick={() => { setSearching(!searching); setQ('') }}>
-          <svg viewBox="0 0 24 24" className="ico"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-        </button>
-        <button className="round">
-          <svg viewBox="0 0 24 24" className="ico"><path d="M4 12a8 8 0 1 1 2.4 5.7M4 12V7m0 5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
-      </div>
 
-      {searching && (
-        <input className="field search" autoFocus placeholder="Search assets" value={q} onChange={(e) => setQ(e.target.value)} />
-      )}
-
-      <div className="ringwrap">
-        <div className="ring" />
-        <div className="center">
-          <div className="balance">
-            <span className="cur">$</span>
-            <span className="whole">{whole}</span>
-            <span className="cents">.{cents}</span>
+      {tab === 'wallet' && (
+        <>
+          <div className="topbar">
+            <button className="round brand" onClick={() => setHidden(!hidden)}><span>{hidden ? '\u25cb' : '\u2013'}</span></button>
+            <div className="chip">+1,140.00</div>
+            <div style={{ flex: 1 }} />
+            <button className="round" onClick={() => { setSearching(!searching); setQ('') }}>
+              <svg viewBox="0 0 24 24" className="ico"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+            <button className="round" onClick={() => setSheet('history')}>
+              <svg viewBox="0 0 24 24" className="ico"><path d="M4 12a8 8 0 1 1 2.4 5.7M4 12V7m0 5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
           </div>
-          <div className="walletlabel">Wallet</div>
-        </div>
-      </div>
 
-      <div className="pills">
-        <button className="pill primary" onClick={() => setSheet('buy')}><span>{'\u2193'}</span>Buy</button>
-        <button className="pill" onClick={() => setSheet('receive')}><span>{'\u2199'}</span>Receive</button>
-        <button className="pill" onClick={() => setSheet('send')}><span>{'\u2197'}</span>Send</button>
-        <button className="pill" onClick={() => setSheet('sell')}><span>{'\u2191'}</span>Sell</button>
-      </div>
+          {searching && (
+            <input className="field search" autoFocus placeholder="Search assets" value={q} onChange={(e) => setQ(e.target.value)} />
+          )}
 
-      {!q && (
-        <div className="promo">
-          <div className="btc">{'\u20bf'}</div>
-          <div style={{ flex: 1 }}>
-            <div className="promo-title">Pay with Bitcoin</div>
-            <div className="promo-sub">Spend BTC from your Card</div>
-          </div>
-          <button className="x">{'\u2715'}</button>
-        </div>
-      )}
-
-      <div className="row between" style={{ margin: '4px 2px 8px' }}>
-        <span className="label"><i className="livedot" />{q ? 'Results' : 'All assets'}</span>
-        <span className="muted">{list.length}</span>
-      </div>
-
-      {list.map((a) => {
-        const lv = px(a), up = lv.chg >= 0
-        return (
-          <div key={a.id} className="asset" onClick={() => setAsset(a)}>
-            <Coin a={a} />
-            <div className="mid">
-              <div className="name">{a.name}</div>
-              <div className="price">
-                {money(lv.price)} <span className={up ? 'up' : 'down'}>{up ? '+' : ''}{lv.chg.toFixed(2)}%</span>
+          <div className="ringwrap">
+            <div className="ring" />
+            <div className="center">
+              <div className="balance">
+                <span className="cur">$</span>
+                <span className="whole">{hidden ? '\u2022\u2022' : whole}</span>
+                {!hidden && <span className="cents">.{cents}</span>}
               </div>
-            </div>
-            <div className="right">
-              {a.bal > 0
-                ? <><div className="amt">{a.bal} {a.sym}</div><div className="fiat">{money(a.bal * lv.price)}</div></>
-                : <div className="sym">{a.sym}</div>}
+              <div className="walletlabel">Wallet</div>
             </div>
           </div>
-        )
-      })}
-      {list.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>No assets match "{q}"</p>}
+
+          <div className="pills">
+            <button className="pill primary" onClick={() => setSheet('buy')}><span>{'\u2193'}</span>Buy</button>
+            <button className="pill" onClick={() => { setSheet('receive'); setCopied(false) }}><span>{'\u2199'}</span>Receive</button>
+            <button className="pill" onClick={() => setSheet('send')}><span>{'\u2197'}</span>Send</button>
+            <button className="pill" onClick={() => setSheet('sell')}><span>{'\u2191'}</span>Sell</button>
+          </div>
+
+          {promo && !q && (
+            <div className="promo">
+              <div className="btc">{'\u20bf'}</div>
+              <div style={{ flex: 1 }}>
+                <div className="promo-title">Pay with Bitcoin</div>
+                <div className="promo-sub">Spend BTC from your Card</div>
+              </div>
+              <button className="x" onClick={() => setPromo(false)}>{'\u2715'}</button>
+            </div>
+          )}
+
+          <div className="row between" style={{ margin: '4px 2px 8px' }}>
+            <span className="label"><i className="livedot" />{q ? 'Results' : 'All assets'}</span>
+            <span className="muted">{list.length}</span>
+          </div>
+
+          {list.map((a) => {
+            const lv = px(a), up = lv.chg >= 0
+            return (
+              <div key={a.id} className="asset" onClick={() => setAsset(a)}>
+                <Coin a={a} />
+                <div className="mid">
+                  <div className="name">{a.name}</div>
+                  <div className="price tick" key={lv.price}>
+                    {money(lv.price)} <span className={up ? 'up' : 'down'}>{up ? '+' : ''}{lv.chg.toFixed(2)}%</span>
+                  </div>
+                </div>
+                <div className="right">
+                  {a.bal > 0
+                    ? <><div className="amt">{a.bal} {a.sym}</div><div className="fiat">{money(a.bal * lv.price)}</div></>
+                    : <div className="sym">{a.sym}</div>}
+                </div>
+              </div>
+            )
+          })}
+          {list.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 24 }}>No assets match "{q}"</p>}
+        </>
+      )}
+
+      {tab === 'swap' && (
+        <div className="pane">
+          <h1>Swap</h1>
+          <p className="muted" style={{ marginTop: 6 }}>Trade one asset for another, instantly.</p>
+          <div className="swbox">
+            <span className="label">You pay</span>
+            <div className="row" style={{ gap: 10, marginTop: 8 }}>
+              <input className="swin" placeholder="0.00" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} />
+              <select className="sel" value={from} onChange={(e) => setFrom(e.target.value)}>
+                {ASSETS.map((a) => <option key={a.id} value={a.sym}>{a.sym}</option>)}
+              </select>
+            </div>
+            <div className="muted" style={{ marginTop: 8 }}>{'\u2248'} {money((parseFloat(amt) || 0) * px(bySym(from)).price)}</div>
+          </div>
+          <div className="swarrow">{'\u2193'}</div>
+          <div className="swbox">
+            <span className="label">You receive</span>
+            <div className="row" style={{ gap: 10, marginTop: 8 }}>
+              <input className="swin" readOnly value={outAmt ? outAmt.toFixed(6) : ''} placeholder="0.00" />
+              <select className="sel" value={to} onChange={(e) => setTo(e.target.value)}>
+                {ASSETS.map((a) => <option key={a.id} value={a.sym}>{a.sym}</option>)}
+              </select>
+            </div>
+            <div className="muted" style={{ marginTop: 8 }}>1 {from} = {(px(bySym(from)).price / px(bySym(to)).price).toFixed(6)} {to}</div>
+          </div>
+          <button className="cta" disabled={!outAmt} onClick={() => setSheet('quote')}>Review swap</button>
+        </div>
+      )}
+
+      {tab === 'buy' && (
+        <div className="pane">
+          <h1>Buy crypto</h1>
+          <p className="muted" style={{ marginTop: 6 }}>Fund your wallet with a card or bank transfer.</p>
+          <div className="swbox">
+            <span className="label">Amount in USD</span>
+            <input className="swin" placeholder="0.00" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} />
+          </div>
+          <div className="swbox">
+            <span className="label">Buy</span>
+            <select className="sel full" value={from} onChange={(e) => setFrom(e.target.value)}>
+              {ASSETS.map((a) => <option key={a.id} value={a.sym}>{a.name} ({a.sym})</option>)}
+            </select>
+            <div className="muted" style={{ marginTop: 8 }}>You get {'\u2248'} {(usdOut / px(bySym(from)).price).toFixed(6)} {from}</div>
+          </div>
+          <div className="row between" style={{ marginTop: 14 }}>
+            <span className="muted">Processing fee</span>
+            <span className="muted">1.5%</span>
+          </div>
+          <button className="cta" disabled={!usdOut} onClick={() => setSheet('bought')}>Continue</button>
+        </div>
+      )}
 
       <nav className="tabbar">
-        <button className="tab active">
-          <svg viewBox="0 0 24 24" className="ico"><rect x="3" y="6" width="18" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="1.9" /><circle cx="16.5" cy="12.5" r="1.4" fill="currentColor" /></svg>
-        </button>
-        <button className="tab">
-          <svg viewBox="0 0 24 24" className="ico"><path d="M7 4l-3 3 3 3M4 7h13a3 3 0 0 1 3 3M17 20l3-3-3-3M20 17H7a3 3 0 0 1-3-3" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
-        <button className="tab">
-          <svg viewBox="0 0 24 24" className="ico"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="M12 7v10M14.5 9.5c0-1-1.1-1.6-2.5-1.6s-2.5.6-2.5 1.7c0 2.4 5 1.3 5 3.6 0 1.1-1.1 1.7-2.5 1.7s-2.5-.6-2.5-1.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-        </button>
+        <button className={'tab' + (tab === 'wallet' ? ' on' : '')} onClick={() => setTab('wallet')}><IcoWallet on={tab === 'wallet'} /></button>
+        <button className={'tab' + (tab === 'swap' ? ' on' : '')} onClick={() => setTab('swap')}><IcoSwap /></button>
+        <button className={'tab' + (tab === 'buy' ? ' on' : '')} onClick={() => setTab('buy')}><IcoDollar /></button>
       </nav>
 
-      {sheet && <Sheet kind={sheet} asset={ASSETS[2]} close={() => setSheet(null)} />}
+      {sheet && <Sheet kind={sheet} asset={ASSETS[2]} close={() => setSheet(null)} px={px} copied={copied} copy={copy} from={from} to={to} amt={amt} outAmt={outAmt} usd={usdOut} />}
     </div>
   )
 }
 
-function Sheet({ kind, asset, close }) {
+function Sheet({ kind, asset, close, px, copied, copy, from, to, amt, outAmt, usd }) {
+  const addr = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
   return (
     <div className="sheetbg" onClick={close}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -494,8 +592,8 @@ function Sheet({ kind, asset, close }) {
                 })}
               </svg>
             </div>
-            <p className="addr">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</p>
-            <button className="cta" onClick={close}>Copy address</button>
+            <p className="addr">{addr}</p>
+            <button className="cta" onClick={() => copy(addr)}>{copied ? 'Copied' : 'Copy address'}</button>
           </>
         )}
         {kind === 'send' && (
@@ -507,7 +605,7 @@ function Sheet({ kind, asset, close }) {
               <span className="muted">Network fee</span>
               <span className="muted">0.000012 BTC {'\u00b7'} ~2 min</span>
             </div>
-            <button className="cta" onClick={close}>Review &amp; send</button>
+            <button className="cta" onClick={() => close()}>Review &amp; send</button>
           </>
         )}
         {(kind === 'swap' || kind === 'sell') && (
@@ -515,7 +613,7 @@ function Sheet({ kind, asset, close }) {
             <h2>{kind === 'swap' ? 'Swap' : 'Sell ' + asset.sym}</h2>
             <input className="field" placeholder="You pay" />
             <input className="field" placeholder={kind === 'swap' ? 'You receive' : 'Amount in USD'} />
-            <button className="cta" onClick={close}>{kind === 'swap' ? 'Get quote' : 'Continue'}</button>
+            <button className="cta" onClick={() => close()}>{kind === 'swap' ? 'Get quote' : 'Continue'}</button>
           </>
         )}
         {kind === 'buy' && (
@@ -523,7 +621,44 @@ function Sheet({ kind, asset, close }) {
             <h2>Buy crypto</h2>
             <input className="field" placeholder="Amount in USD" inputMode="decimal" />
             <input className="field" placeholder="Pay with card" />
-            <button className="cta" onClick={close}>Continue</button>
+            <button className="cta" onClick={() => close()}>Continue</button>
+          </>
+        )}
+        {kind === 'quote' && (
+          <>
+            <h2>Swap quote</h2>
+            <div className="quote">
+              <div className="row between"><span className="muted">You pay</span><span>{amt} {from}</span></div>
+              <div className="row between" style={{ marginTop: 10 }}><span className="muted">You receive</span><span>{outAmt.toFixed(6)} {to}</span></div>
+              <div className="row between" style={{ marginTop: 10 }}><span className="muted">Rate</span><span className="muted">1 {from} = {(px(ASSETS[0]).price / px(ASSETS[0]).price).toFixed(0)} {'\u00b7'} market</span></div>
+              <div className="row between" style={{ marginTop: 10 }}><span className="muted">Network fee</span><span className="muted">~$1.20</span></div>
+            </div>
+            <button className="cta" onClick={() => close()}>Confirm swap</button>
+          </>
+        )}
+        {kind === 'bought' && (
+          <>
+            <h2>Order placed</h2>
+            <p className="muted" style={{ marginTop: 8 }}>{money(usd)} of {from} is on the way. It usually lands in under a minute.</p>
+            <button className="cta" onClick={() => close()}>Done</button>
+          </>
+        )}
+        {kind === 'history' && (
+          <>
+            <h2>Transactions</h2>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="asset" style={{ marginTop: 8 }}>
+                <div className="txicon">{i % 2 ? '\u2191' : '\u2193'}</div>
+                <div className="mid">
+                  <div className="name">{i % 2 ? 'Sent' : 'Received'}</div>
+                  <div className="price">Dec {7 - i}, 2026 {'\u00b7'} 14:0{i}</div>
+                </div>
+                <div className="right">
+                  <div className="amt" style={{ color: i % 2 ? '#fff' : '#34d399' }}>{i % 2 ? '\u2212' : '+'}0.0{i}42</div>
+                </div>
+              </div>
+            ))}
+            <button className="cta" onClick={() => close()}>Close</button>
           </>
         )}
       </div>
